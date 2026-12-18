@@ -1,5 +1,6 @@
 import { useAuth } from '../../../context/AuthContext';
 import baseApi from '../../../utils/baseApi';
+import { Modal } from '../../Tenant/MaintenanceRequest';
 import { Home, CheckCircle, UserPlus, User, Mail, Phone, Languages } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
@@ -11,6 +12,7 @@ export const PropertyList = () => {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(false);
   const [emailInputs, setEmailInputs] = useState({});
+  const [tenantToRemove, setTenantToRemove] = useState(null); // { user, property } while confirming
 
   const fetchProperties = async () => {
     setLoading(true);
@@ -45,11 +47,23 @@ export const PropertyList = () => {
       if (res.ok) {
         fetchProperties();
         setEmailInputs((prev) => ({ ...prev, [propertyId]: '' }));
+        return true;
       } else {
         showMessage({ type: 'error', title: 'Could not update', text: result.message || 'Please try again.' });
       }
     } catch (error) {
       console.error('Action failed:', error);
+      showMessage({ type: 'error', title: 'Could not update', text: 'Something went wrong. Please try again.' });
+    }
+    return false;
+  };
+
+  const removeTenant = async () => {
+    const { user, property } = tenantToRemove;
+    setTenantToRemove(null);
+    const removed = await handleAction({ propertyId: property._id, userId: user._id, action: 'remove' });
+    if (removed) {
+      showMessage({ type: 'success', title: 'Tenant removed', text: `${user.name} is no longer a tenant of ${property.title}.` });
     }
   };
 
@@ -210,6 +224,12 @@ export const PropertyList = () => {
                           <strong>Language:</strong> {user.language}
                         </p>
                       </div>
+                      <button
+                        className="btn reject-btn"
+                        onClick={() => setTenantToRemove({ user, property: prop })}
+                      >
+                        Remove
+                      </button>
                     </div>
                   ))
                 ) : (
@@ -258,6 +278,31 @@ export const PropertyList = () => {
             </div>
           </div>
         ))
+      )}
+      {tenantToRemove && (
+        <Modal title="Remove tenant?" onClose={() => setTenantToRemove(null)}>
+          <p className="mb-6 text-gray-700">
+            {tenantToRemove.user.name} will lose access to {tenantToRemove.property.title} and will not be charged
+            new rent. Existing rent records are kept.
+          </p>
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setTenantToRemove(null)}
+              className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={removeTenant}
+              className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 cursor-pointer"
+            >
+              Remove tenant
+            </button>
+          </div>
+        </Modal>
       )}
       <style>{`
   .property-list-container {

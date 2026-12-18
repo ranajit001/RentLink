@@ -128,7 +128,7 @@ export const getMyProperties = async (req, res) => {
 
 
 
-//  Assign or reject an applicant, or invite a tenant by email
+//  Assign or reject an applicant, invite a tenant by email, or remove a current tenant
 
 export const rejectOrAssignTenant = async (req, res) => {
   try {
@@ -136,8 +136,8 @@ export const rejectOrAssignTenant = async (req, res) => {
 
 
 
-    if (!propertyId || (!userId && !email) || !['assign', 'reject', 'invite'].includes(action)) {
-      return res.status(400).json({ message: 'Provide valid propertyId, userId, and action (assign, reject or invite)' });
+    if (!propertyId || (!userId && !email) || !['assign', 'reject', 'invite', 'remove'].includes(action)) {
+      return res.status(400).json({ message: 'Provide valid propertyId, userId, and action (assign, reject, invite or remove)' });
     }
 
 if (email && !userId) {
@@ -155,6 +155,18 @@ if (email && !userId) {
 
     if (property.landlordId.toString() !== req.user.id.toString()) {
       return res.status(403).json({ message: 'Unauthorized access' });
+    }
+
+    if (action === 'remove') {
+      if (!property.tenantIds.some(id => id.toString() === userId.toString())) {
+        return res.status(400).json({ message: 'This user is not a tenant of this property' });
+      }
+
+      // Rent records are kept, so the payment history is not lost
+      property.tenantIds.pull(userId);
+      await property.save();
+      await UserModel.updateOne({ _id: userId }, { $pull: { assignedProperties: property._id } });
+      return res.status(200).json({ message: 'Tenant removed successfully', property });
     }
 
     const hasApplied = property.pending.some(id => id.toString() === userId.toString());
