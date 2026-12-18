@@ -22,6 +22,9 @@ const userSchema = new mongoose.Schema({
   contactInfo: {
         type: String
         },
+  profilePic: {
+        type: String
+        },
   language: {
         type: String,
         default: 'english'

@@ -110,7 +110,7 @@ export const AllProperties = () => {
                         <House size={16} />
                         Your property
                       </span>
-                    ) : (
+                    ) : auth?.user?.role !== 'landlord' && (
                       <button
                         onClick={() => applyForRent(prop._id)}
                         disabled={appliedIds.includes(prop._id)}

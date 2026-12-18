@@ -3,8 +3,11 @@ import {
   registerUser,
   loginUser,
   refreshToken,
-  logoutUser
+  logoutUser,
+  updateProfile
 } from '../controllers/public/authController.js';
+import { protect } from '../middlewares/authMiddleware.js';
+import { upload } from '../middlewares/multer-middleware.js';
 
 const AuthRouter = express.Router();
 
@@ -13,5 +16,6 @@ AuthRouter
 .post('/login', loginUser)
 .get('/refresh-token', refreshToken)
 .post('/logout', logoutUser)
+.patch('/profile', protect, upload.single('profilePic'), updateProfile)
 
 export default AuthRouter;
