@@ -81,6 +81,16 @@ export const getMyProperties = async (req, res) => {
         },
       },
 
+      // Populate invited
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'invited',
+          foreignField: '_id',
+          as: 'invitedDetails',
+        },
+      },
+
       // Populate rejected
       {
         $lookup: {
@@ -118,7 +128,7 @@ export const getMyProperties = async (req, res) => {
 
 
 
-//  Assign or reject  tenant to property
+//  Assign or reject an applicant, or invite a tenant by email
 
 export const rejectOrAssignTenant = async (req, res) => {
   try {
@@ -126,8 +136,8 @@ export const rejectOrAssignTenant = async (req, res) => {
 
 
 
-    if (!propertyId || (!userId && !email) || !['assign', 'reject'].includes(action)) {
-      return res.status(400).json({ message: 'Provide valid propertyId, userId, and action (assign or reject)' });
+    if (!propertyId || (!userId && !email) || !['assign', 'reject', 'invite'].includes(action)) {
+      return res.status(400).json({ message: 'Provide valid propertyId, userId, and action (assign, reject or invite)' });
     }
 
 if (email && !userId) {
@@ -147,6 +157,35 @@ if (email && !userId) {
       return res.status(403).json({ message: 'Unauthorized access' });
     }
 
+    const hasApplied = property.pending.some(id => id.toString() === userId.toString());
+
+    if (action === 'invite') {
+      if (property.tenantIds.some(id => id.toString() === userId.toString())) {
+        return res.status(400).json({ message: 'User already assigned as tenant' });
+      }
+
+      // Someone who already applied has agreed, so they are assigned directly below
+      if (!hasApplied) {
+        const tenant = await UserModel.findOne({ _id: userId, role: 'tenant' });
+        if (!tenant) {
+          return res.status(400).json({ message: 'Only tenant accounts can be invited' });
+        }
+        if (property.invited.some(id => id.toString() === userId.toString())) {
+          return res.status(409).json({ message: 'Tenant already invited, waiting for their response' });
+        }
+
+        property.invited.addToSet(userId);
+        await property.save();
+        return res.status(200).json({ message: 'Invitation sent to tenant', property });
+      }
+
+      action = 'assign';
+    }
+
+    if (action === 'assign' && !hasApplied) {
+      return res.status(400).json({ message: 'This user has not applied. Invite them by email instead' });
+    }
+
     property.pending = property.pending.filter(id => id.toString() !== userId.toString());
 
     if (action === 'assign') {
@@ -155,6 +194,7 @@ if (email && !userId) {
       }
 
       property.tenantIds.push(userId);
+      property.invited.pull(userId);
             //also ad to the array of user
       await UserModel.updateOne({_id:userId},{ $addToSet: { assignedProperties: new mongoose.Types.ObjectId(propertyId) }})
     }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Outlet } from 'react-router-dom';
+import { useOutlet } from 'react-router-dom';
 import { 
   Home, 
   Search, 
@@ -32,6 +32,7 @@ import { landlordOptions, tenantOptions } from '../../utils/SidebarOptions';
 
 export const Dashboard = () => {
   const navigate = useNavigate();
+  const outlet = useOutlet(); // null until a sidebar option is opened
   const { auth, logout } = useAuth();
   const user = auth.user;
   const [expandedMenus, setExpandedMenus] = useState({});
@@ -130,6 +131,46 @@ export const Dashboard = () => {
       ]
   }
 
+  // Default content, shown until an option is chosen from the sidebar
+  const renderDefaultContent = () => {
+    const sections = user?.role === 'landlord' ? landlordOptions : tenantOptions;
+
+    return (
+      <div className="max-w-5xl mx-auto p-4 md:p-8">
+        <div className="rounded-xl p-6 mb-8 text-white bg-gradient-to-br from-[#667eea] to-[#764ba2]">
+          <h1 className="text-2xl md:text-3xl font-bold mb-1 break-words">
+            Welcome{user?.name ? `, ${user.name}` : ''}
+          </h1>
+          <p>
+            {user?.role === 'landlord'
+              ? 'Manage your properties, rents and maintenance requests.'
+              : 'Find a home, and keep track of your rentals, payments and requests.'}
+          </p>
+        </div>
+
+        {sections.map((section) => (
+          <div key={section.key} className="mb-7">
+            <h2 className="text-lg font-semibold text-gray-800 mb-3">{section.label}</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {section.submenu.map((item) => (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => handleMenuItemClick(item.path)}
+                  className="flex items-center gap-3 p-4 text-left bg-white border border-gray-200 rounded-lg cursor-pointer transition hover:border-indigo-400 hover:shadow-md"
+                >
+                  <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600">{section.icon}</span>
+                  <span className="flex-1 font-medium text-gray-800">{item.label}</span>
+                  <ChevronRight size={18} className="text-gray-400" />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className='dashboard-container'>
       {/* Mobile Header with Hamburger */}
@@ -195,7 +236,7 @@ export const Dashboard = () => {
 
       {/* Main Content Area */}
       <div className="main-content">
-        <Outlet />
+        {outlet || renderDefaultContent()}
       </div>
     </div>
   );

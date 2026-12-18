@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import baseApi from '../../utils/baseApi';
 import { useAuth } from '../../context/AuthContext';
-import { MapPin, CheckCircle, Loader2 } from 'lucide-react';
-
+import { MapPin, CheckCircle, House, Loader2 } from 'lucide-react';
 
 export const AllProperties = () => {
   const { auth } = useAuth();
@@ -21,6 +20,10 @@ export const AllProperties = () => {
     }
     setLoading(false);
   };
+
+  // True when the logged-in landlord owns this property
+  const isOwnProperty = (prop) =>
+    auth?.user?.role === 'landlord' && auth.user._id === prop.landlordId;
 
   const applyForRent = async (propertyId) => {
     try {
@@ -95,20 +98,27 @@ export const AllProperties = () => {
                   <p className="property-description">{prop.description}</p>
                   
                   <div className="property-footer">
-                    <button
-                      onClick={() => applyForRent(prop._id)}
-                      disabled={appliedIds.includes(prop._id)}
-                      className={`apply-btn ${appliedIds.includes(prop._id) ? 'applied' : ''}`}
-                    >
-                      {appliedIds.includes(prop._id) ? (
-                        <>
-                          <CheckCircle size={16} />
-                          Applied
-                        </>
-                      ) : (
-                        'Apply to Rent'
-                      )}
-                    </button>
+                    {isOwnProperty(prop) ? (
+                      <span className="own-property-badge">
+                        <House size={16} />
+                        Your property
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => applyForRent(prop._id)}
+                        disabled={appliedIds.includes(prop._id)}
+                        className={`apply-btn ${appliedIds.includes(prop._id) ? 'applied' : ''}`}
+                      >
+                        {appliedIds.includes(prop._id) ? (
+                          <>
+                            <CheckCircle size={16} />
+                            Applied
+                          </>
+                        ) : (
+                          'Apply to Rent'
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -306,6 +316,19 @@ export const AllProperties = () => {
 
 .apply-btn:disabled {
   opacity: 0.9;
+}
+
+/* Shown instead of the apply button on the landlord's own listings */
+.own-property-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef2ff;
+  color: #4f46e5;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* Responsive Design */

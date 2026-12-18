@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import PropertyModel from '../../models/Property.js';
+import UserModel from '../../models/User.js';
 
 //  Get properties assigned to current tenant
 export const rentedproperties = async (req, res) => {
@@ -43,6 +44,16 @@ export const rentApplication = async (req, res) => {
       return res.status(409).json({ message: 'User already applied and is pending approval' });
     }
 
+    // The landlord already invited this user, so they only need to accept
+    const alreadyInvited = await PropertyModel.findOne({
+      _id: id,
+      invited: new mongoose.Types.ObjectId(userId)
+    });
+
+    if (alreadyInvited) {
+      return res.status(409).json({ message: 'The landlord has already invited you. Accept it from Applications status' });
+    }
+
     // Add to pending array 
     await PropertyModel.updateOne(
       { _id: id },
@@ -59,18 +70,51 @@ export const rentApplication = async (req, res) => {
 
 
 
+// Tenant accepts or rejects a landlord's invitation
+export const respondToInvitation = async (req, res) => {
+  try {
+    const { propertyId, action } = req.body;
+
+    if (!mongoose.isValidObjectId(propertyId) || !['accept', 'reject'].includes(action)) {
+      return res.status(400).json({ message: 'Provide valid propertyId and action (accept or reject)' });
+    }
+
+    const userId = new mongoose.Types.ObjectId(req.user.id);
+
+    const update = action === 'accept'
+      ? { $pull: { invited: userId, pending: userId, rejected: userId }, $addToSet: { tenantIds: userId } }
+      : { $pull: { invited: userId } };
+
+    // Matching on invited means only an invited tenant can accept
+    const property = await PropertyModel.findOneAndUpdate({ _id: propertyId, invited: userId }, update);
+    if (!property) return res.status(404).json({ message: 'Invitation not found' });
+
+    if (action === 'accept') {
+      await UserModel.updateOne({ _id: userId }, { $addToSet: { assignedProperties: property._id } });
+    }
+
+    res.status(200).json({ message: `Invitation ${action}ed successfully` });
+  } catch (err) {
+    console.error('Error in respondToInvitation:', err);
+    res.status(500).json({ message: err.message });
+  }
+};
+
+
+
 export const propertiesWhreGotrejewctedOrApplied = async (req,res) => { //console.log('hiiiiiiiiiiii');
 
     try {
         // console.log('comming');
           const userId = new mongoose.Types.ObjectId(req.user.id);
-          const[rejected,pending]= await Promise.all([
+          const[rejected,pending,invited]= await Promise.all([
             (PropertyModel.find({ rejected: userId }).populate('landlordId' ,'-password -assignedProperties')),
             (PropertyModel.find({  pending: userId }).populate('landlordId' ,'-password -assignedProperties')),
+            (PropertyModel.find({  invited: userId }).populate('landlordId' ,'-password -assignedProperties')),
           ]);
           // console.log(pending,rejected);
           
-    res.json({ success: true, properties:{rejected,pending} });
+    res.json({ success: true, properties:{rejected,pending,invited} });
 
     } catch (error) {
       console.log(error);

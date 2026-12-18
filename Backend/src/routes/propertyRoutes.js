@@ -5,7 +5,7 @@ import express from 'express';
 import {addProperty,getMyProperties as getLandlordProperties,rejectOrAssignTenant} from '../controllers/landlord/propertyController.js';
 
  // tenent
-import {rentedproperties,rentApplication,propertiesWhreGotrejewctedOrApplied} from '../controllers/tenant/propertyController.js';
+import {rentedproperties,rentApplication,respondToInvitation,propertiesWhreGotrejewctedOrApplied} from '../controllers/tenant/propertyController.js';
 
 //public
 import { getAllProps } from '../controllers/public/allProperties.js'; // toshow in search page for all
@@ -29,6 +29,7 @@ propertyRoutes
 propertyRoutes
 .get('/tenant/rented-properties', protect, isTenant,  rentedproperties)
 .get('/tenant/apply-rent/:id',protect, isTenant,rentApplication) // application for rent
+.post('/tenant/respond-invitation',protect, isTenant,respondToInvitation) // accept or reject landlord's invitation
 .get('/tenant/pending-or-rejected-applications',protect, isTenant,propertiesWhreGotrejewctedOrApplied)
 
 // rejectedApplications

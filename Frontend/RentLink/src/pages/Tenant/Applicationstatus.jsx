@@ -7,9 +7,11 @@ export const RejectedAndPendingProperties = () => {
   const [state, setState] = useState({
     rejected: [],
     pending: [],
+    invited: [],
     loading: false,
     error: null,
   });
+  const [respondingId, setRespondingId] = useState(null);
 
   useEffect(() => {
     const fetchProps = async () => {
@@ -30,6 +32,34 @@ export const RejectedAndPendingProperties = () => {
     fetchProps();
   }, [auth.accessToken]);
 
+  const respondToInvitation = async (propertyId, action) => {
+    setRespondingId(propertyId);
+    try {
+      const res = await fetch(`${baseApi}/api/property/tenant/respond-invitation`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${auth.accessToken}`,
+        },
+        body: JSON.stringify({ propertyId, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not respond to invitation');
+
+      const without = (list) => list.filter((el) => el._id !== propertyId);
+      setState((prev) => ({
+        ...prev,
+        invited: without(prev.invited),
+        // Accepting also clears an earlier rejection of this property
+        rejected: action === 'accept' ? without(prev.rejected) : prev.rejected,
+      }));
+      alert(data.message);
+    } catch (error) {
+      alert(error.message);
+    }
+    setRespondingId(null);
+  };
+
   if (state.loading) return <h2 className="loading">Loading...</h2>;
   if (state.error) return <h2 className="error">{state.error}</h2>;
 
@@ -44,15 +74,42 @@ export const RejectedAndPendingProperties = () => {
         <h4>Landlord Info</h4>
         <p><strong>Name:</strong> {el.landlordId?.name}</p>
         <p><strong>Contact:</strong> {el.landlordId?.contactInfo}</p>
+        {type === 'invited' && (
+          <div className="invite-actions">
+            <button
+              className="invite-accept"
+              disabled={respondingId === el._id}
+              onClick={() => respondToInvitation(el._id, 'accept')}
+            >
+              Accept
+            </button>
+            <button
+              className="invite-reject"
+              disabled={respondingId === el._id}
+              onClick={() => respondToInvitation(el._id, 'reject')}
+            >
+              Reject
+            </button>
+          </div>
+        )}
       </div>
       <div className={`status-badge ${type}`}>
-        {type === 'pending' ? 'Pending' : 'Rejected'}
+        {type === 'invited' ? 'Invited' : type === 'pending' ? 'Pending' : 'Rejected'}
       </div>
     </div>
   );
 
   return (
     <div className="property-section">
+      <h2>Invitations from Landlords</h2>
+      <div className="property-grid">
+        {state.invited.length === 0 ? (
+          <p className="empty-msg">No invitations.</p>
+        ) : (
+          state.invited.map((el) => renderCard(el, 'invited'))
+        )}
+      </div>
+
       <h2>Pending Applications</h2>
       <div className="property-grid">
         {state.pending.length === 0 ? (
@@ -188,6 +245,42 @@ export const RejectedAndPendingProperties = () => {
   color: #2980b9;
 }
 
+/* Invited card highlight (taller, to fit the buttons) */
+.property-card.invited {
+  border-left: 5px solid #27ae60;
+  background-color: #eafaf1;
+  height: auto;
+}
+
+.invite-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 0.75rem;
+}
+
+.invite-actions button {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invite-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.invite-accept {
+  background: #1e8449;
+}
+
+.invite-reject {
+  background: #c0392b;
+}
+
 /* Rejected card highlight */
 .property-card.rejected {
   border-left: 5px solid #e74c3c; /* Bright red side border */
@@ -214,6 +307,10 @@ export const RejectedAndPendingProperties = () => {
 }
 
 /* Different badge colors */
+.status-badge.invited {
+  background: #1e8449;
+}
+
 .status-badge.pending {
   background: #3498db;
 }

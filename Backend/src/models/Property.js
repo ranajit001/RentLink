@@ -9,6 +9,7 @@ const propertySchema = new mongoose.Schema({
   landlordId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   tenantIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // same to accepted in property application approved
   pending:[{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  invited:[{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // added by the landlord, waiting for the tenant to accept
   rejected:[{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   isRented:{type:Boolean,default:false},
 }, { timestamps: true });

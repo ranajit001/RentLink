@@ -142,7 +142,7 @@ export const PropertyList = () => {
             <div className="section manual-assign-section">
               <h4 className="section-title manual-title">
                 <Mail size={20} />
-                Assign by Email (Manual)
+                Invite Tenant by Email
               </h4>
               <div className="manual-assign-form">
                 <input
@@ -158,13 +158,23 @@ export const PropertyList = () => {
                     handleAction({
                       propertyId: prop._id,
                       email: emailInputs[prop._id],
-                      action: 'assign',
+                      action: 'invite',
                     })
                   }
                 >
-                  Assign
+                  Invite
                 </button>
               </div>
+              {prop.invitedDetails?.map((user) => (
+                <div key={user._id} className="user-card pending-user">
+                  <div className="user-info">
+                    <p className="user-detail">
+                      <Mail size={16} />
+                      <strong>{user.name}</strong> ({user.email}) - Waiting for tenant
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Approved Tenants */}
