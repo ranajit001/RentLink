@@ -19,6 +19,19 @@ const saved = JSON.parse(localStorage.getItem('auth')) || {user:null,accessToken
                 localStorage.setItem('auth', JSON.stringify(auth));
   }, [auth]);
 
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== 'auth') return;
+
+      setAuth(event.newValue
+        ? JSON.parse(event.newValue)
+        : { user: null, accessToken: null });
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
 
   //imported to login.jsx and register.jsx
   const loginOrRegister = ({ user, accessToken }) => {
@@ -30,16 +43,16 @@ const saved = JSON.parse(localStorage.getItem('auth')) || {user:null,accessToken
   
 
   const logout = async () => {
-    try {
-          await fetch(`${baseApi}/api/auth/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-
     localStorage.removeItem('auth');
     setAuth({ user: null, accessToken: null });
+
+    try {
+      await fetch(`${baseApi}/api/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
     } catch (error) {
-      console.log(error);
+      console.error('Logout request failed:', error);
     }
   };
 
