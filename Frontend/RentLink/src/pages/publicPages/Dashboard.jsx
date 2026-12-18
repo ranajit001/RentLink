@@ -18,6 +18,8 @@ import {
   Bell,
   House,
   CircleX,
+  CircleCheck,
+  CircleAlert,
   HelpCircle,
   LogOut,
   ChevronDown,
@@ -28,11 +30,14 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import './Dashboard.css';
+import { Modal } from '../Tenant/MaintenanceRequest';
 import { landlordOptions, tenantOptions } from '../../utils/SidebarOptions';    
 
 export const Dashboard = () => {
   const navigate = useNavigate();
-  const outlet = useOutlet(); // null until a sidebar option is opened
+  // Pages open the popup with showMessage({ type, title, text }), where type is 'success' or 'error'
+  const [message, setMessage] = useState(null);
+  const outlet = useOutlet({ showMessage: setMessage }); // null until a sidebar option is opened
   const { auth, logout } = useAuth();
   const user = auth.user;
   const [expandedMenus, setExpandedMenus] = useState({});
@@ -238,6 +243,25 @@ export const Dashboard = () => {
       <div className="main-content">
         {outlet || renderDefaultContent()}
       </div>
+
+      {message && (
+        <Modal title={message.title} onClose={() => setMessage(null)}>
+          <div className="flex items-center gap-3 mb-6 text-gray-700">
+            {message.type === 'success'
+              ? <CircleCheck size={32} className="shrink-0 text-green-600" />
+              : <CircleAlert size={32} className="shrink-0 text-red-600" />}
+            <p className="min-w-0 break-words">{message.text}</p>
+          </div>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => setMessage(null)}
+            className="w-full px-4 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 cursor-pointer"
+          >
+            OK
+          </button>
+        </Modal>
+      )}
     </div>
   );
 };

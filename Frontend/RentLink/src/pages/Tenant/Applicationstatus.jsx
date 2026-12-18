@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import baseApi from "../../utils/baseApi";
 import { useAuth } from "../../context/AuthContext";
 
 export const RejectedAndPendingProperties = () => {
   const { auth } = useAuth();
+  const { showMessage } = useOutletContext();
   const [state, setState] = useState({
     rejected: [],
     pending: [],
@@ -53,9 +55,13 @@ export const RejectedAndPendingProperties = () => {
         // Accepting also clears an earlier rejection of this property
         rejected: action === 'accept' ? without(prev.rejected) : prev.rejected,
       }));
-      alert(data.message);
+      showMessage(
+        action === 'accept'
+          ? { type: 'success', title: 'Invitation accepted', text: 'You are now a tenant. Find the home in Rented properties.' }
+          : { type: 'success', title: 'Invitation rejected', text: 'The invitation has been removed.' }
+      );
     } catch (error) {
-      alert(error.message);
+      showMessage({ type: 'error', title: 'Could not respond', text: error.message });
     }
     setRespondingId(null);
   };

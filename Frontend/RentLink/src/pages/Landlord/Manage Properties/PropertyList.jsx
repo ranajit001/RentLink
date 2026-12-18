@@ -2,10 +2,12 @@ import { useAuth } from '../../../context/AuthContext';
 import baseApi from '../../../utils/baseApi';
 import { Home, CheckCircle, UserPlus, User, Mail, Phone, Languages } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 
 
 export const PropertyList = () => {
   const { auth } = useAuth();
+  const { showMessage } = useOutletContext();
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(false);
   const [emailInputs, setEmailInputs] = useState({});
@@ -44,7 +46,7 @@ export const PropertyList = () => {
         fetchProperties();
         setEmailInputs((prev) => ({ ...prev, [propertyId]: '' }));
       } else {
-        alert(result.message || 'Failed to update');
+        showMessage({ type: 'error', title: 'Could not update', text: result.message || 'Please try again.' });
       }
     } catch (error) {
       console.error('Action failed:', error);

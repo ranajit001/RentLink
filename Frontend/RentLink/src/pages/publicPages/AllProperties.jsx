@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import baseApi from '../../utils/baseApi';
 import { useAuth } from '../../context/AuthContext';
 import { MapPin, CheckCircle, House, Loader2 } from 'lucide-react';
 
 export const AllProperties = () => {
   const { auth } = useAuth();
+  const { showMessage } = useOutletContext();
   const [properties, setProperties] = useState([]);
   const [appliedIds, setAppliedIds] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -28,7 +30,7 @@ export const AllProperties = () => {
   const applyForRent = async (propertyId) => {
     try {
       if (!auth || !auth.accessToken) {
-        alert('please login as tenant');
+        showMessage({ type: 'error', title: 'Login needed', text: 'Please log in as a tenant to apply.' });
         return;
       }
       const res = await fetch(`${baseApi}/api/property/tenant/apply-rent/${propertyId}`, {
@@ -40,13 +42,18 @@ export const AllProperties = () => {
 
       const data = await res.json();
       if (res.ok) {
-        alert('Applied successfully');
+        showMessage({
+          type: 'success',
+          title: 'Application sent',
+          text: 'The landlord will review it. You can follow it in Applications status.',
+        });
         setAppliedIds((prev) => [...prev, propertyId]);
       } else {
-        alert(data.message || 'Could not apply');
+        showMessage({ type: 'error', title: 'Could not apply', text: data.message || 'Please try again.' });
       }
     } catch (err) {
       console.error('Apply failed:', err);
+      showMessage({ type: 'error', title: 'Could not apply', text: 'Something went wrong. Please try again.' });
     }
   };
 
