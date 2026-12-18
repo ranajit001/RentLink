@@ -1,171 +1,77 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { House, Menu, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+
+// Pages and sections anyone can open without logging in
+const publicLinks = [
+  { label: 'Home', to: '/' },
+  { label: 'Browse properties', to: '/properties' },
+  { label: 'Features', to: '/#features' },
+  { label: 'How it works', to: '/#how-it-works' },
+];
+
+const loginClass = 'px-4 py-2 rounded-lg text-center font-medium text-gray-700 hover:bg-gray-100';
+const mainClass = 'px-4 py-2 rounded-lg text-center font-medium bg-indigo-600 text-white hover:bg-indigo-700';
 
 export const Navbar = () => {
+  const { auth } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const closeMenu = () => setIsOpen(false);
+
+  const accountLinks = auth?.accessToken ? (
+    <Link to="/dashboard" onClick={closeMenu} className={mainClass}>Dashboard</Link>
+  ) : (
+    <>
+      <Link to="/auth" onClick={closeMenu} className={loginClass}>Log in</Link>
+      <Link to="/auth?mode=register" onClick={closeMenu} className={mainClass}>Sign up</Link>
+    </>
+  );
 
   return (
-    <nav className="navbar">
-      <div className="navbar-container">
-        {/* Logo */}
-        <div className="navbar-logo">
-          <a href="/">Brand</a>
-        </div>
+    <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
+      <div className="max-w-6xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+        <Link to="/" onClick={closeMenu} className="flex items-center gap-2 text-xl font-bold text-gray-900">
+          <House size={26} className="text-indigo-600" />
+          RentLink
+        </Link>
 
-        {/* Desktop Menu */}
-        <ul className={`navbar-menu ${isOpen ? 'active' : ''}`}>
-          <li className="navbar-item">
-            <a href="/" className="navbar-link">Home</a>
-          </li>
-          <li className="navbar-item">
-            <a href="#" className="navbar-link">About</a>
-          </li>
-          <li className="navbar-item">
-            <a href="/services" className="navbar-link">Services</a>
-          </li>
-          <li className="navbar-item">
-            <a href="/contact" className="navbar-link">Contact</a>
-          </li>
-            <li className="navbar-item">
-            <a href="/contact" className="navbar-link">Account</a>
-          </li>
-        </ul>
+        <nav aria-label="Main" className="hidden md:flex items-center gap-7">
+          {publicLinks.map((link) => (
+            <Link key={link.to} to={link.to} className="font-medium text-gray-600 hover:text-indigo-600">
+              {link.label}
+            </Link>
+          ))}
+        </nav>
 
-        {/* Mobile Menu Toggle */}
-        <div 
-          className={`navbar-toggle ${isOpen ? 'active' : ''}`}
+        <div className="hidden md:flex items-center gap-2">{accountLinks}</div>
+
+        <button
+          type="button"
+          aria-label={isOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
+          className="md:hidden p-2 -mr-2 text-gray-700 cursor-pointer"
         >
-          <span className="bar"></span>
-          <span className="bar"></span>
-          <span className="bar"></span>
-        </div>
+          {isOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
       </div>
-      <style>{`
-      .navbar {
-  background-color: #ffffff;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  position: fixed;
-  top: 0;
-  width: 100%;
-  z-index: 1000;
-  transition: all 0.3s ease;
-  padding:0.5rem;
-}
 
-.navbar-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 1rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 60px;
-}
-
-.navbar-logo a {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #333;
-  text-decoration: none;
-  letter-spacing: -0.5px;
-}
-
-.navbar-menu {
-  display: flex;
-  align-items: center;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  gap: 2rem;
-}
-
-.navbar-item {
-  position: relative;
-}
-
-.navbar-link {
-  color: #666;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.95rem;
-  transition: color 0.3s ease;
-  position: relative;
-}
-
-.navbar-link:hover {
-  color: #333;
-}
-
-.navbar-link::after {
-  content: '';
-  position: absolute;
-  width: 0;
-  height: 2px;
-  bottom: -5px;
-  left: 0;
-  background-color: #333;
-  transition: width 0.3s ease;
-}
-
-.navbar-link:hover::after {
-  width: 100%;
-}
-
-/* Mobile Menu Toggle */
-.navbar-toggle {
-  display: none;
-  flex-direction: column;
-  cursor: pointer;
-}
-
-.bar {
-  width: 25px;
-  height: 3px;
-  background-color: #333;
-  margin: 3px 0;
-  transition: 0.3s;
-  border-radius: 2px;
-}
-
-/* Mobile Styles */
-@media screen and (max-width: 768px) {
-  .navbar-menu {
-    position: fixed;
-    left: -100%;
-    top: 60px;
-    flex-direction: column;
-    background-color: #ffffff;
-    width: 100%;
-    text-align: center;
-    transition: 0.3s;
-    box-shadow: 0 10px 27px rgba(0, 0, 0, 0.05);
-    padding: 2rem 0;
-    gap: 1.5rem;
-  }
-
-  .navbar-menu.active {
-    left: 0;
-  }
-
-  .navbar-toggle {
-    display: flex;
-  }
-
-  .navbar-toggle.active .bar:nth-child(2) {
-    opacity: 0;
-  }
-
-  .navbar-toggle.active .bar:nth-child(1) {
-    transform: translateY(8px) rotate(45deg);
-  }
-
-  .navbar-toggle.active .bar:nth-child(3) {
-    transform: translateY(-8px) rotate(-45deg);
-  }
-}
-`}</style>
-    </nav>
+      {isOpen && (
+        <nav aria-label="Mobile" className="md:hidden absolute inset-x-0 top-full flex flex-col gap-1 p-4 bg-white border-b border-gray-200 shadow-lg">
+          {publicLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              onClick={closeMenu}
+              className="px-3 py-2.5 rounded-lg font-medium text-gray-700 hover:bg-gray-100"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <div className="grid gap-2 pt-3 mt-2 border-t border-gray-200">{accountLinks}</div>
+        </nav>
+      )}
+    </header>
   );
 };
-
-

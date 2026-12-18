@@ -1,24 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import baseApi from '../../utils/baseApi';
 import { useAuth } from '../../context/AuthContext';
 import { MapPin, CheckCircle, House, Loader2 } from 'lucide-react';
 
 export const AllProperties = () => {
   const { auth } = useAuth();
-  const { showMessage } = useOutletContext();
+  const navigate = useNavigate();
+  const { showMessage } = useOutletContext() ?? {}; // only set inside the dashboard
   const [properties, setProperties] = useState([]);
   const [appliedIds, setAppliedIds] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fetchAllProperties = async () => {
     setLoading(true);
     try {
       const res = await fetch(`${baseApi}/api/property/`);
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
       const data = await res.json();
-      setProperties(data || []);
+      setProperties((data || []).filter((prop) => !prop.isRented));
     } catch (err) {
       console.error('Failed to fetch properties:', err);
+      setLoadFailed(true);
     }
     setLoading(false);
   };
@@ -30,7 +34,7 @@ export const AllProperties = () => {
   const applyForRent = async (propertyId) => {
     try {
       if (!auth || !auth.accessToken) {
-        showMessage({ type: 'error', title: 'Login needed', text: 'Please log in as a tenant to apply.' });
+        navigate('/auth');
         return;
       }
       const res = await fetch(`${baseApi}/api/property/tenant/apply-rent/${propertyId}`, {
@@ -73,19 +77,17 @@ export const AllProperties = () => {
       <div className="properties-header">
         <h2>Available Properties</h2>
         <div className="properties-count">
-          {properties.filter((prop) => !prop.isRented).length} properties available
+          {properties.length} properties available
         </div>
       </div>
       
       {properties.length === 0 ? (
         <div className="no-properties">
-          <p>No properties available.</p>
+          <p>{loadFailed ? 'Could not load properties. Please try again in a moment.' : 'No properties available.'}</p>
         </div>
       ) : (
         <div className="properties-grid">
-          {properties
-            .filter((prop) => !prop.isRented)
-            .map((prop) => (
+          {properties.map((prop) => (
               <div key={prop._id} className="property-card">
                 <div className="property-image-container">
                   <img
@@ -122,7 +124,7 @@ export const AllProperties = () => {
                             Applied
                           </>
                         ) : (
-                          'Apply to Rent'
+                          auth?.accessToken ? 'Apply to Rent' : 'Log in to apply'
                         )}
                       </button>
                     )}

@@ -4,10 +4,11 @@ import Login from "../../components/Login";
 import Register from "../../components/Register";
 
 import { useAuth } from "../../context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 export const AuthPage = () => {
-  const [mode, setMode] = useState("login");
+  const [searchParams] = useSearchParams(); // /auth?mode=register opens the register form
+  const [mode, setMode] = useState(searchParams.get("mode") === "register" ? "register" : "login");
 
   const navigate = useNavigate()
 
@@ -24,7 +25,7 @@ useEffect(() => {
     <div className="auth-page">
       <div className="auth-container">
         <div className="auth-left">
-          <h1 className="auth-title"> <House size={50} /> RentLink</h1>
+          <h1><Link to="/" className="auth-title"><House size={50} /> RentLink</Link></h1>
           
           <div className="mode-toggle">
             <button

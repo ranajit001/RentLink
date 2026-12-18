@@ -4,7 +4,7 @@ import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from '../context/ProtectedRoute';
 
 
-import { LandingPage } from '../pages/publicPages/LadingPage';
+import { LandingPage, PublicLayout, GuestOnlyProperties } from '../pages/publicPages/LadingPage';
 import { AuthPage } from '../pages/publicPages/AuthPage';
 import { Dashboard } from '../pages/publicPages/Dashboard';
 import { AllProperties } from '../pages/publicPages/AllProperties';
@@ -28,7 +28,11 @@ import { MaintenanceRequests } from '../pages/Tenant/MaintenanceRequest';
 const DashboardRouter = () => {
   return ( 
     <Routes>
-<Route path="/" element={<LandingPage />} />
+{/* Public pages, no login needed */}
+<Route element={<PublicLayout />}>
+  <Route path="/" element={<LandingPage />} />
+  <Route path="/properties" element={<GuestOnlyProperties><AllProperties /></GuestOnlyProperties>} />
+</Route>
 <Route path="/auth" element={<AuthPage />} />
 
 {/* Protected Dashboard layout */}
