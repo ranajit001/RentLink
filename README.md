@@ -1,196 +1,230 @@
-
 # RentLink
 
-RentLink - Connecting Tenants and Landlords, Seamlessly.
+A rental platform for landlords and tenants. Landlords list properties, choose tenants and follow rent. Tenants find a home, apply for it, and report maintenance problems.
 
----
+![RentLink home page](docs/screenshots/home.jpg)
 
-## Introduction
+## Contents
 
-RentLink is a full-stack platform designed to streamline communication and rent management between tenants and landlords. It provides secure authentication, property management, maintenance request handling, rent tracking, and real-time chat, all in a modern web interface.
+- [Demo accounts](#demo-accounts)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Tech stack](#tech-stack)
+- [Run it locally](#run-it-locally)
+- [File structure](#file-structure)
+- [API](#api)
+- [Current limits](#current-limits)
 
----
+## Demo accounts
 
-## Project Type
+| Role | Email | Password |
+|---|---|---|
+| Landlord | `ranajitbangal01@gmail.com` | `r1234` |
+| Tenant | `tenent@gmail.com` | `t1234` |
 
-Fullstack (React Frontend + Node.js/Express Backend + MongoDB)
-
----
-
-## Deployed App
-
-- **Frontend:** https://your-frontend-deployment-url
-- **Backend:** https://your-backend-deployment-url
-- **Database:** MongoDB Atlas/local
-
----
-
-## Directory Structure
-
-```
-RentLink/
-├─ Backend/
-│  ├─ src/
-│  │  ├─ controllers/
-│  │  ├─ models/
-│  │  ├─ routes/
-│  │  ├─ utils/
-│  │  └─ app.js
-│  └─ package.json
-├─ Frontend/
-│  └─ RentLink/
-│     ├─ src/
-│     │  ├─ components/
-│     │  ├─ context/
-│     │  ├─ pages/
-│     │  ├─ routes/
-│     │  ├─ utils/
-│     │  └─ App.jsx
-│     └─ package.json
-└─ README.md
-```
-
----
-
-## Video Walkthrough of the Project
-
-*Attach a short video walkthrough of all features here (1-3 minutes).*
-
----
-
-## Video Walkthrough of the Codebase
-
-*Attach a short video walkthrough of the codebase here (1-5 minutes).*
-
----
+Choose the matching role on the login form. The backend runs on a free service, so the first load can take 1 to 2 minutes.
 
 ## Features
 
-- User registration and login (tenant/landlord roles)
-- JWT authentication with refresh tokens
-- Landlord: Add properties, assign tenants, view property list, rent overview
-- Tenant: View assigned properties, submit/view maintenance requests, rent history
-- Real-time chat between tenants and landlords (Socket.IO)
-- Secure, role-based dashboard navigation
-- Persistent authentication (localStorage + cookies)
-- Responsive UI with Tailwind CSS
+**Without an account**
+- Browse available properties
 
----
+**Tenants**
+- Apply for a property and follow the application
+- Accept or reject invitations from landlords
+- See rent records and mark rent as paid
+- Report maintenance problems with photos, and message the landlord
 
-## Design Decisions & Assumptions
+**Landlords**
+- List properties with photos, address and rent
+- Accept or reject applications
+- Invite a tenant by email, or remove a tenant
+- See paid and pending rent by month
+- Update maintenance requests and reply to tenants
 
-- **Role-based Routing:** Dashboard routes are protected and rendered based on user role.
-- **Persistent Auth:** Auth state is stored in localStorage for session persistence.
-- **API Integration:** All API calls use a centralized `baseApi` for easy environment switching.
-- **CORS:** Backend is configured to allow credentials and requests from the frontend origin.
-- **UI Framework:** Tailwind CSS is used for rapid and consistent styling.
-- **Assumption:** Property assignment uses property ID and tenant email.
+**Everyone with an account**
+- Edit name, mobile number and profile picture
 
----
+## Screenshots
 
-## Installation & Getting Started
+The names and properties below are sample data.
 
-### Backend
+### Browse properties
+
+![Available properties, open without login](docs/screenshots/browse.jpg)
+
+### Landlord
+
+| Dashboard | My properties |
+|---|---|
+| ![Landlord dashboard](docs/screenshots/landlord-dashboard.jpg) | ![Property with its tenants and invitation form](docs/screenshots/landlord-properties.jpg) |
+
+| Maintenance requests | Rent records |
+|---|---|
+| ![Maintenance requests from tenants](docs/screenshots/landlord-maintenance.jpg) | ![Monthly rent records](docs/screenshots/landlord-rent.jpg) |
+
+### Tenant
+
+| Invitations and applications | Maintenance requests |
+|---|---|
+| ![Invitations and pending applications](docs/screenshots/tenant-applications.jpg) | ![Maintenance requests with messages](docs/screenshots/tenant-maintenance.jpg) |
+
+| Rent payments |
+|---|
+| ![Pending and paid rent](docs/screenshots/tenant-rent.jpg) |
+
+## Tech stack
+
+| Part | Tools |
+|---|---|
+| Frontend | React 19, React Router 7, Tailwind CSS 4, Vite, Lucide icons |
+| Backend | Node.js, Express 5, MongoDB with Mongoose |
+| Login | JWT, Argon2 password hashing |
+| Photos | Multer, Cloudinary |
+| Monthly rent job | node-cron |
+| Tests | Jest, Supertest, in-memory MongoDB |
+
+## Run it locally
+
+You need Node.js 20.19 or newer, a MongoDB database and a Cloudinary account.
+
+### 1. Backend
+
+Create `Backend/src/.env`:
+
+```env
+PORT=3000
+MONGO_URI=mongodb://localhost:27017/RentLink
+JWT_SECRET=your_long_random_secret
+JWT_REFRESH_SECRET=another_long_random_secret
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+
+Do not commit this file. Then start the server:
 
 ```bash
-cd Backend
+cd Backend/src
 npm install
-# Set up .env with JWT_SECRET, JWT_REFRESH_SECRET, MONGO_URI, PORT
 npm run dev
 ```
 
-### Frontend
+### 2. Frontend
+
+Set the backend address in `Frontend/RentLink/src/utils/baseApi.js`:
+
+```js
+const baseApi = 'http://localhost:3000';
+```
+
+In a second terminal:
 
 ```bash
 cd Frontend/RentLink
 npm install
-# Set up .env with VITE_API_BASE_URL (e.g., http://localhost:3000)
 npm run dev
 ```
 
----
+Open the address that Vite prints, usually `http://localhost:5173`.
 
-## Usage
+### Tests and checks
 
-1. Register as a tenant or landlord.
-2. Login to access your dashboard.
-3. Landlords can add properties, assign tenants, and view rent overview.
-4. Tenants can view assigned properties, submit maintenance requests, and view rent history.
-5. Use the chat feature for real-time communication.
+```bash
+cd Backend/src && npm test            # backend tests
+cd Frontend/RentLink && npm run lint  # frontend lint
+```
 
-**Screenshots:**  
-*Include screenshots of the dashboard, property list, maintenance requests, and chat UI.*
+Run each line from the project root.
 
----
+## File structure
 
-## Credentials
+```text
+RentLink/
+├── Backend/
+│   └── src/
+│       ├── app.js               # Server entry point
+│       ├── configs/             # Database, Cloudinary and upload storage
+│       ├── controllers/
+│       │   ├── landlord/        # Properties, rent, maintenance
+│       │   ├── tenant/          # Applications, rent, maintenance
+│       │   └── public/          # Login, profile, property list
+│       ├── middlewares/         # Login and role checks, file uploads
+│       ├── models/              # User, Property, RentPayment, MaintenanceRequest
+│       ├── routes/              # API routes
+│       ├── tests/               # Jest tests
+│       ├── uploads/             # Temporary files before Cloudinary
+│       └── utils/rentCron.js    # Creates monthly rent records
+├── Frontend/
+│   └── RentLink/
+│       ├── index.html
+│       └── src/
+│           ├── components/      # Navbar, login and register forms
+│           ├── context/         # Login state and protected routes
+│           ├── pages/
+│           │   ├── Landlord/    # Landlord pages
+│           │   ├── Tenant/      # Tenant pages
+│           │   └── publicPages/ # Home, login, dashboard, property list
+│           ├── routes/          # Page routes
+│           └── utils/           # Backend address, sidebar options
+├── docs/
+│   └── screenshots/             # Images used in this README
+└── README.md
+```
 
-*Provide demo credentials if available, e.g.:*
+## API
 
-- **Landlord:** landlord@example.com / password123
-- **Tenant:** tenant@example.com / password123
+Routes marked Tenant, Landlord or Logged in need this header:
 
----
+```http
+Authorization: Bearer <accessToken>
+```
 
-## APIs Used
+### Auth: `/api/auth`
 
-- Internal REST API (Node.js/Express)
-- Socket.IO for real-time chat
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/register` | Public | Create an account |
+| POST | `/login` | Public | Log in |
+| POST | `/logout` | Public | Log out |
+| GET | `/refresh-token` | Refresh cookie | Get a new access token |
+| PATCH | `/profile` | Logged in | Update name, mobile number and photo |
 
----
+### Properties: `/api/property`
 
-## API Endpoints
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/` | Public | List properties |
+| GET | `/:id` | Public | Get one property |
+| POST | `/landlord/add` | Landlord | Add a property with up to 5 files |
+| GET | `/landlord/my-properties` | Landlord | List own properties |
+| POST | `/landlord/assign-reject-tenant` | Landlord | `action`: `assign`, `reject`, `invite` or `remove` |
+| GET | `/tenant/rented-properties` | Tenant | List rented properties |
+| GET | `/tenant/apply-rent/:id` | Tenant | Apply for a property |
+| POST | `/tenant/respond-invitation` | Tenant | Accept or reject an invitation |
+| GET | `/tenant/pending-or-rejected-applications` | Tenant | List applications and invitations |
 
-> **Note:** The backend API expects the following request bodies for POST/PATCH endpoints. All protected routes require:  
-> `Authorization: Bearer <access-token>`
+### Maintenance: `/api/maintenance`
 
-### AUTH
-- **POST** `/api/auth/register`  
-  `{ name, email, password, role, contactInfo, language }`
-- **POST** `/api/auth/login`  
-  `{ email, password }`
-- **POST** `/api/auth/refresh-token`  
-  *(no body)*
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/tenant/create` | Tenant | Create a request with up to 3 files |
+| GET | `/tenant/:propertyId` | Tenant | List own requests for a property |
+| GET | `/landlord` | Landlord | List requests from tenants |
+| GET | `/landlord/:id` | Landlord | Get one request |
+| PATCH | `/landlord/update/:id` | Landlord | Update status and add a message |
+| POST | `/message/:id` | Logged in | Send a message on a request |
 
-### PROPERTY (LANDLORD)
-- **POST** `/api/property/landlord/add`  
-  `{ name, address, amount }`
-- **GET** `/api/property/landlord/my-properties`
-- **POST** `/api/property/landlord/assign-tenant`  
-  `{ propertyId, email }`
+### Rent: `/api/rent`
 
-### PROPERTY (TENANT)
-- **GET** `/api/property/tenant/my-properties`
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/tenant` | Tenant | List own rent records |
+| PATCH | `/tenant/pay/:rentId` | Tenant | Mark rent as paid |
+| GET | `/landlord/rent-records?month=12&year=2026` | Landlord | List rent records for a month |
 
-### MAINTENANCE (TENANT)
-- **POST** `/api/maintenance/tenant/create`  
-  `{ propertyId, category, urgency, description, media }`
-- **GET** `/api/maintenance/tenant`
+## Current limits
 
-### MAINTENANCE (LANDLORD)
-- **GET** `/api/maintenance/landlord`
-- **GET** `/api/maintenance/landlord/:id`
-- **PATCH** `/api/maintenance/landlord/:id`  
-  `{ status, message }`
-
-### RENT
-- **GET** `/api/rent/tenant`
-- **PATCH** `/api/rent/tenant/pay/:rentId`
-- **GET** `/api/rent/landlord`
-
-### SOCKET.IO CHAT
-- `send-message` → `{ senderId, receiverId, content }`
-- `receive-message` → Live receive
-- `message-error` → Error notification
-
----
-
-## Technology Stack
-
-- **Frontend:** React, React Router, Context API, Tailwind CSS, Vite
-- **Backend:** Node.js, Express.js, MongoDB (Mongoose), JWT, Argon2, Socket.IO
-- **Other:** dotenv, cookie-parser, CORS
-
----
-
-*Feel free to reach out for any questions or
+- Paying rent only changes its status. No real payment is made.
+- Rent records are created at 9:00 on the 1st of each month, and only if the server is running at that time.
+- New messages appear after a page refresh.
