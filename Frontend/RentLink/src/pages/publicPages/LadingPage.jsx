@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { ArrowRight, Check, House, MapPin } from 'lucide-react';
+import { ArrowRight, Check, Clock, House, MapPin } from 'lucide-react';
 import { Navbar } from '../../components/Navbar';
 import { useAuth } from '../../context/AuthContext';
 import baseApi from '../../utils/baseApi';
@@ -189,6 +189,10 @@ export const LandingPage = () => {
             </Link>
             <Link to={account.to} className={secondaryButton}>{account.label}</Link>
           </div>
+          <p className="mt-6 flex items-start gap-2.5 px-4 py-3 rounded-lg border border-amber-300 bg-amber-50 text-sm font-medium text-amber-900">
+            <Clock size={18} className="mt-px shrink-0 text-amber-600" />
+            Our server runs on a free service, so the first load can take 1 to 2 minutes.
+          </p>
         </div>
         <img
           src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1000&q=80"
