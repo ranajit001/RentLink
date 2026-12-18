@@ -46,7 +46,7 @@ export const getLandlordRequests = async (req, res) => {
                 _id: '$tenant._id',
                 name: '$tenant.name',
                 email: '$tenant.email',
-                phone: '$tenant.phone'
+                phone: '$tenant.contactInfo'
               },
               category: '$category',
               urgency: '$urgency',
@@ -153,6 +153,34 @@ export const updateRequestStatus = async (req, res) => {
     res
       .status(500)
       .json({ message: "Failed to update request", error: err.message });
+  }
+};
+
+// Tenant or landlord of a request adds a message to its conversation
+export const addRequestMessage = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid request id' });
+    }
+    if (!message || message.length > 1000) {
+      return res.status(400).json({ message: 'Message must be between 1 and 1000 characters' });
+    }
+
+    // Only the people this request belongs to can write in it
+    const isLandlord = req.user.role === 'landlord';
+    const request = await MaintenanceModel.findOneAndUpdate(
+      { _id: id, [isLandlord ? 'landlordId' : 'tenantId']: req.user.id },
+      { $push: { messages: `${isLandlord ? 'Landlord' : 'tenant'}: ${message}` } },
+      { new: true }
+    );
+    if (!request) return res.status(404).json({ message: 'Request not found' });
+
+    res.status(201).json({ message: 'Message sent', messages: request.messages });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to send message', error: err.message });
   }
 };
 

@@ -8,7 +8,8 @@ import {
 import {
   getLandlordRequests,
   updateRequestStatus,
-  getRequestById
+  getRequestById,
+  addRequestMessage
 } from '../controllers/landlord/manageRequestController.js';
 
 
@@ -24,7 +25,10 @@ maintenanceRoutes
 // 👑 Landlord
 .get('/landlord', protect, isLandlord, getLandlordRequests)
 .patch('/landlord/update/:id', protect, isLandlord, updateRequestStatus)
-.get('/landlord/:id', protect, isLandlord, getRequestById);
+.get('/landlord/:id', protect, isLandlord, getRequestById)
+
+// Both: write in a request's conversation
+.post('/message/:id', protect, addRequestMessage);
 
 export default maintenanceRoutes;
 
